@@ -1,185 +1,145 @@
-// Page ready
+
 window.addEventListener('DOMContentLoaded', () => {
   requestAnimationFrame(() => document.body.classList.add('loaded'));
+
+  if (window.lucide) window.lucide.createIcons();
+
+  const year = document.getElementById('current-year');
+  if (year) year.textContent = new Date().getFullYear();
+
+  setupReveal();
+  setupProgressAndNav();
+  setupTyping();
+  setupMetricCounters();
+  setupPageVisibilityPerformance();
+  setupPerformanceVisibility();
+  setupProjectDetail();
 });
 
-const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-const finePointer = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+function setupReveal() {
+  const items = document.querySelectorAll('.reveal');
 
-// Footer year
-const year = document.getElementById('current-year');
-if (year) year.textContent = new Date().getFullYear();
+  if (!('IntersectionObserver' in window)) {
+    items.forEach(el => el.classList.add('active'));
+    return;
+  }
 
-// Smooth, inertial scrolling (Lenis). Skipped for reduced motion; touch keeps native scrolling.
-let lenis = null;
-if (!reduceMotion && window.Lenis) {
-  lenis = new Lenis({ lerp: 0.085, wheelMultiplier: 1, smoothWheel: true, anchors: { offset: -20 }, autoRaf: true });
-}
-
-// Scroll reveal
-const revealElements = document.querySelectorAll('.reveal');
-revealElements.forEach((el, index) => {
-  el.style.setProperty('--reveal-delay', `${Math.min((index % 4) * 55, 165)}ms`);
-});
-if ('IntersectionObserver' in window && !reduceMotion) {
-  const revealObserver = new IntersectionObserver((entries) => {
+  const observer = new IntersectionObserver((entries) => {
     entries.forEach((entry) => {
       if (entry.isIntersecting) {
         entry.target.classList.add('active');
-        revealObserver.unobserve(entry.target);
+        observer.unobserve(entry.target);
       }
     });
-  }, { threshold: 0.08, rootMargin: '0px 0px -8% 0px' });
-  revealElements.forEach((el) => revealObserver.observe(el));
-} else {
-  revealElements.forEach((el) => el.classList.add('active'));
-}
-
-// Cursor light: eases toward the pointer every frame, only on mouse/trackpad
-const cursorGlow = document.querySelector('.cursor-glow');
-if (cursorGlow && finePointer && !reduceMotion) {
-  let targetX = window.innerWidth * 0.5, targetY = window.innerHeight * 0.35;
-  let x = targetX, y = targetY, running = false;
-
-  const step = () => {
-    x += (targetX - x) * 0.16;
-    y += (targetY - y) * 0.16;
-    cursorGlow.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) translate(-50%, -50%)`;
-    if (Math.abs(targetX - x) > 0.3 || Math.abs(targetY - y) > 0.3) requestAnimationFrame(step);
-    else running = false;
-  };
-  document.addEventListener('pointermove', (e) => {
-    targetX = e.clientX; targetY = e.clientY;
-    if (!running) { running = true; requestAnimationFrame(step); }
-  }, { passive: true });
-  document.addEventListener('mouseleave', () => { cursorGlow.style.opacity = '0'; });
-  document.addEventListener('mouseenter', () => { cursorGlow.style.opacity = '1'; });
-  step();
-} else if (cursorGlow) {
-  cursorGlow.style.display = 'none';
-}
-
-// Scroll progress: one rAF per frame, transform only
-const navbar = document.querySelector('.navbar');
-const progress = document.querySelector('.scroll-progress span');
-let maxScroll = 1, scrollTicking = false;
-const measure = () => { maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight); };
-measure();
-window.addEventListener('resize', measure, { passive: true });
-window.addEventListener('load', measure);
-
-function paintScroll() {
-  scrollTicking = false;
-  const y = window.scrollY;
-  if (progress) progress.style.transform = `scaleX(${Math.min(1, y / maxScroll).toFixed(4)})`;
-  if (navbar) navbar.classList.toggle('scrolled', y > 18);
-}
-window.addEventListener('scroll', () => {
-  if (!scrollTicking) { scrollTicking = true; requestAnimationFrame(paintScroll); }
-}, { passive: true });
-paintScroll();
-
-// Active nav link, without measuring sections on every scroll
-const navAnchors = document.querySelectorAll('.nav-links a[href^="#"]');
-const sectionIds = ['about', 'skills', 'experience', 'projects', 'contact'];
-if ('IntersectionObserver' in window && navAnchors.length) {
-  const navObserver = new IntersectionObserver((entries) => {
-    entries.forEach((entry) => {
-      if (!entry.isIntersecting) return;
-      const current = `#${entry.target.id}`;
-      navAnchors.forEach((a) => a.classList.toggle('active-link', a.getAttribute('href') === current));
-    });
-  }, { rootMargin: '-35% 0px -60% 0px' });
-  sectionIds.forEach((sid) => { const el = document.getElementById(sid); if (el) navObserver.observe(el); });
-}
-
-// Typing animation
-const typedRole = document.getElementById('typed-role');
-const roles = [
-  'Spring Boot microservices',
-  'Event-driven flows with Kafka',
-  'REST APIs with OpenAPI docs',
-  'PostgreSQL + Spring Data JPA',
-  'Tested, containerised services'
-];
-let roleIndex = 0;
-let charIndex = 0;
-let deleting = false;
-
-function typeEffect() {
-  if (!typedRole) return;
-  const current = roles[roleIndex];
-
-  if (!deleting) {
-    typedRole.textContent = current.slice(0, charIndex++);
-    if (charIndex > current.length + 10) deleting = true;
-  } else {
-    typedRole.textContent = current.slice(0, charIndex--);
-    if (charIndex === 0) {
-      deleting = false;
-      roleIndex = (roleIndex + 1) % roles.length;
-    }
-  }
-  setTimeout(typeEffect, deleting ? 42 : 72);
-}
-if (typedRole) typeEffect();
-
-// Animated statistics
-const statCards = document.querySelectorAll('.stat-card');
-if ('IntersectionObserver' in window && statCards.length) {
-  const statObserver = new IntersectionObserver((entries) => {
-    entries.forEach((entry) => {
-      if (!entry.isIntersecting || entry.target.dataset.animated === 'true') return;
-      entry.target.dataset.animated = 'true';
-
-      const value = Number(entry.target.dataset.count || 0);
-      const decimals = Number(entry.target.dataset.decimals || 0);
-      const suffix = entry.target.dataset.suffix || '';
-      const output = entry.target.querySelector('h2');
-      const duration = 1200;
-      const start = performance.now();
-
-      function tick(now) {
-        const progress = Math.min((now - start) / duration, 1);
-        const eased = 1 - Math.pow(1 - progress, 3);
-        const current = value * eased;
-        output.textContent = `${current.toFixed(decimals)}${suffix}`;
-        if (progress < 1) requestAnimationFrame(tick);
-      }
-      requestAnimationFrame(tick);
-      statObserver.unobserve(entry.target);
-    });
-  }, { threshold: 0.45 });
-
-  statCards.forEach((card) => statObserver.observe(card));
-}
-
-// Subtle magnetic buttons (rect measured once per hover, not on every move)
-if (finePointer && !reduceMotion) {
-  document.querySelectorAll('.magnetic').forEach((button) => {
-    let rect = null;
-    button.addEventListener('mouseenter', () => { rect = button.getBoundingClientRect(); });
-    button.addEventListener('mousemove', (e) => {
-      if (!rect) rect = button.getBoundingClientRect();
-      const x = e.clientX - rect.left - rect.width / 2;
-      const y = e.clientY - rect.top - rect.height / 2;
-      button.style.transform = `translate3d(${(x * 0.08).toFixed(1)}px, ${(y * 0.12).toFixed(1)}px, 0)`;
-    });
-    button.addEventListener('mouseleave', () => { rect = null; button.style.transform = ''; });
+  }, {
+    threshold: 0.12,
+    rootMargin: '0px 0px -40px 0px'
   });
+
+  items.forEach(el => observer.observe(el));
 }
 
-// Project rows use a clean editorial hover rather than 3D tilt.
+function setupProgressAndNav() {
+  const progress = document.querySelector('.scroll-progress span');
+  const navLinks = Array.from(document.querySelectorAll('.desktop-nav a'));
+  const sectionIds = ['about', 'stack', 'experience', 'projects', 'extracurriculars', 'contact'];
+  const sections = sectionIds
+    .map((id) => ({ id, el: document.getElementById(id) }))
+    .filter((item) => item.el);
 
-// Project data (case studies on project.html)
+  let sectionPositions = [];
+  let ticking = false;
+  let currentHash = '';
+
+  const measure = () => {
+    sectionPositions = sections.map(({ id, el }) => ({
+      hash: `#${id}`,
+      top: el.offsetTop
+    }));
+  };
+
+  const render = () => {
+    ticking = false;
+
+    const y = window.scrollY;
+    const doc = document.documentElement;
+    const max = doc.scrollHeight - doc.clientHeight;
+
+    if (progress) {
+      progress.style.transform = `scaleX(${max > 0 ? y / max : 0})`;
+    }
+
+    let nextHash = '';
+    for (let i = 0; i < sectionPositions.length; i += 1) {
+      if (y >= sectionPositions[i].top - 220) {
+        nextHash = sectionPositions[i].hash;
+      } else {
+        break;
+      }
+    }
+
+    if (nextHash !== currentHash) {
+      currentHash = nextHash;
+      navLinks.forEach((link) => {
+        link.classList.toggle(
+          'active-link',
+          link.getAttribute('href') === currentHash
+        );
+      });
+    }
+  };
+
+  const requestRender = () => {
+    if (ticking) return;
+    ticking = true;
+    requestAnimationFrame(render);
+  };
+
+  measure();
+  render();
+
+  window.addEventListener('scroll', requestRender, { passive: true });
+  window.addEventListener('resize', () => {
+    measure();
+    requestRender();
+  }, { passive: true });
+}
+
+function setupTyping() {
+  const target = document.getElementById('typed-role');
+  if (!target) return;
+
+  const roles = [
+    'Spring Boot microservices',
+    'Event-driven flows with Kafka',
+    'REST APIs with OpenAPI docs',
+    'PostgreSQL + Spring Data JPA',
+    'Tested, containerised services'
+  ];
+
+  let roleIndex = 0;
+  target.textContent = roles[roleIndex];
+
+  const swapRole = () => {
+    target.classList.add('role-fade');
+
+    window.setTimeout(() => {
+      roleIndex = (roleIndex + 1) % roles.length;
+      target.textContent = roles[roleIndex];
+      target.classList.remove('role-fade');
+    }, 180);
+  };
+
+  window.setInterval(swapRole, 2800);
+}
+
 const projects = {
   orders: {
     title: 'Order Management Microservices Platform',
-    category: 'Microservices / Event-driven',
-    status: 'In progress',
+    category: 'Microservices / Event-driven · In progress',
     tech: ['Java 21', 'Spring Boot 3', 'Spring Cloud', 'Kafka', 'PostgreSQL', 'Redis', 'Docker'],
-    description: 'An e-commerce order flow split into four Spring Boot microservices. Requests enter through Spring Cloud Gateway, services find each other through Eureka, and the order and inventory services coordinate through Kafka events so a slow service never blocks a customer.',
-    facts: [['Services', '4 + gateway'], ['Communication', 'REST + Kafka'], ['Testing', 'JUnit 5, Testcontainers']],
+    description: 'An e-commerce order flow split into four Spring Boot microservices. Requests enter through Spring Cloud Gateway, services discover each other through Eureka, and the order and inventory services coordinate through Kafka events so one slow service never blocks a customer.',
+    facts: [['Services', '4 + gateway'], ['Communication', 'REST + Kafka'], ['Testing', 'JUnit 5 · Testcontainers']],
     features: [
       'User, Product, Order and Inventory services behind Spring Cloud Gateway',
       'Eureka service discovery and OpenFeign for synchronous calls',
@@ -203,10 +163,10 @@ const projects = {
     ],
     github: 'https://github.com/AtharvaKedar123/order-management-microservices'
   },
+
   incident: {
     title: 'Incident Management REST API',
-    category: 'REST API / Spring Data JPA',
-    status: 'In progress',
+    category: 'Spring Boot REST API · In progress',
     tech: ['Java 17', 'Spring Boot', 'Spring Data JPA', 'PostgreSQL', 'Flyway', 'Swagger'],
     description: 'A Spring Boot REST service for logging, assigning and resolving cybersecurity incidents. It grows my earlier PostgreSQL incident-tracking schema into a layered API with validation, pagination, migrations and documentation.',
     facts: [['Schema', '5+ tables, normalised'], ['Query speed-up', '~30% with indexes'], ['Docs', 'OpenAPI / Swagger UI']],
@@ -232,9 +192,10 @@ const projects = {
     ],
     github: 'https://github.com/AtharvaKedar123/incident-management-api'
   },
+
   bot: {
     title: 'Crypto Price Alert Bot',
-    category: 'Java / REST Integration',
+    category: 'Java Backend Project',
     tech: ['Java 21', 'Maven', 'REST APIs', 'Telegram Bot API', 'CoinGecko API'],
     description: 'A Java Telegram bot that pulls live Bitcoin prices from the CoinGecko REST API and messages users when the price crosses a target they set.',
     facts: [['Data source', 'CoinGecko REST API'], ['Interface', 'Telegram commands'], ['Build', 'Java 21 + Maven']],
@@ -256,10 +217,11 @@ const projects = {
     ],
     github: 'https://github.com/AtharvaKedar123/Java_Programming_Projects_OOP_Edition/tree/master/Bitcoin%20Project'
   },
+
   stock: {
     title: 'Real-Time Stock Trading Simulator',
-    category: 'Java / OOP',
-    tech: ['Java', 'OOP', 'Collections'],
+    category: 'Java OOP Project',
+    tech: ['Java', 'OOP', 'Collections', 'Simulation'],
     description: 'A Java stock trading simulator where users buy and sell stocks, track portfolio value and see profit and loss as simulated prices move, built around clean object-oriented design.',
     facts: [['Focus', 'Object-oriented design'], ['Core', 'Order execution'], ['Output', 'Portfolio P&L']],
     features: [
@@ -280,16 +242,18 @@ const projects = {
     ],
     github: 'https://github.com/AtharvaKedar123/Java_Programming_Projects_OOP_Edition/tree/master/Real_Time_Stock_Trading_Simulator_OOP'
   },
+
   lru: {
     title: 'LRU Cache Implementation (O(1))',
-    category: 'Java / Data Structures',
-    tech: ['Java', 'HashMap', 'Doubly Linked List'],
+    category: 'Java DSA Project',
+    tech: ['Java', 'DSA', 'HashMap', 'Doubly Linked List'],
     description: 'A Least Recently Used cache built on a HashMap over a doubly linked list, giving O(1) get and put. It is the same eviction idea behind caches like Redis and Caffeine.',
     facts: [['get()', 'O(1)'], ['put()', 'O(1)'], ['Eviction', 'Least recently used']],
     features: [
       'O(1) get and put operations',
       'Least-recently-used eviction when capacity is reached',
-      'HashMap for lookup, doubly linked list for recency order'
+      'HashMap for lookup, doubly linked list for recency order',
+      'Sentinel head and tail nodes to remove edge cases'
     ],
     flow: [
       'get(key) finds the node in the HashMap',
@@ -299,51 +263,159 @@ const projects = {
     ],
     learned: [
       'Combining two data structures to get constant time for both operations',
-      'Why sentinel head and tail nodes remove edge cases'
+      'Why sentinel nodes make linked-list code simpler and safer'
     ],
     github: 'https://github.com/AtharvaKedar123/Data_structure_And_Algorithms_With_JAVA/tree/main/LRU%20Cache%20Implementation'
   }
 };
 
-const params = new URLSearchParams(window.location.search);
-const id = params.get('id');
-if (id && projects[id]) {
+function setupProjectDetail() {
+  const titleEl = document.getElementById('project-title');
+  if (!titleEl) return;
+
+  const id = new URLSearchParams(window.location.search).get('id');
   const project = projects[id];
-  const setText = (selector, text) => { const el = document.getElementById(selector); if (el) el.textContent = text; };
+
+  if (!project) {
+    titleEl.textContent = 'Project not found';
+    const desc = document.getElementById('project-description');
+    if (desc) desc.textContent = 'This case study does not exist. Go back to the project list to choose one.';
+    document.querySelectorAll('.impact-grid, .detail-layout').forEach((el) => { el.hidden = true; });
+    const link = document.getElementById('github-link');
+    if (link) { link.href = 'index.html#projects'; link.removeAttribute('target'); }
+    return;
+  }
+
+  const setText = (elId, value) => {
+    const el = document.getElementById(elId);
+    if (el) el.textContent = value;
+  };
+
   document.title = `${project.title} | Atharva Kedar`;
   setText('project-title', project.title);
   setText('project-category', project.category);
   setText('project-description', project.description);
 
-  const status = document.getElementById('project-status');
-  if (status && project.status) { status.textContent = project.status; status.hidden = false; }
+  const factIds = [['fact-one-label', 'metric-one'], ['fact-two-label', 'metric-two'], ['fact-three-label', 'metric-three']];
+  project.facts.forEach(([label, value], i) => {
+    if (!factIds[i]) return;
+    setText(factIds[i][0], label);
+    setText(factIds[i][1], value);
+  });
 
-  const github = document.getElementById('github-link');
-  if (github) github.href = project.github;
+  const githubLink = document.getElementById('github-link');
+  if (githubLink) githubLink.href = project.github;
 
-  const fill = (elId, items, tag, build) => {
+  const fill = (elId, items, tag) => {
     const el = document.getElementById(elId);
     if (!el) return;
     el.innerHTML = '';
-    items.forEach((item) => { const node = document.createElement(tag); build(node, item); el.appendChild(node); });
+    items.forEach((text) => {
+      const node = document.createElement(tag);
+      node.textContent = text;
+      el.appendChild(node);
+    });
   };
 
-  fill('tech-stack', project.tech, 'span', (n, t) => { n.textContent = t; });
-  fill('features', project.features, 'div', (n, t) => { n.textContent = t; });
-  fill('flow', project.flow, 'li', (n, t) => { n.textContent = t; });
-  fill('learned', project.learned, 'li', (n, t) => { n.textContent = t; });
-  fill('facts', project.facts, 'div', (n, [label, value]) => {
-    n.className = 'impact-card';
-    const s = document.createElement('span'); s.textContent = label;
-    const h = document.createElement('h3'); h.textContent = value;
-    n.append(s, h);
-  });
-} else if (document.getElementById('project-title')) {
-  const grid = document.querySelector('.detail-content-grid');
-  const link = document.getElementById('github-link');
-  if (grid) grid.hidden = true;
-  if (link) { link.href = 'index.html#projects'; link.removeAttribute('target'); link.firstChild.textContent = 'See all projects '; }
+  fill('tech-stack', project.tech, 'span');
+  fill('features', project.features, 'div');
+  fill('flow', project.flow, 'li');
+  fill('learned', project.learned, 'li');
+
+  if (window.lucide) window.lucide.createIcons();
 }
 
-// Icons
-if (window.lucide) window.lucide.createIcons();
+
+function setupMetricCounters() {
+  const metrics = document.querySelectorAll('.metric-number[data-value]');
+  if (!metrics.length) return;
+
+  const animateMetric = (el) => {
+    if (el.dataset.animated === 'true') return;
+    el.dataset.animated = 'true';
+
+    const target = Number(el.dataset.value || 0);
+    const decimals = Number(el.dataset.decimals || 0);
+    const suffix = el.dataset.suffix || '';
+    const duration = target >= 50 ? 1400 : 1200;
+    const startTime = performance.now();
+
+    const easeOutCubic = (t) => 1 - Math.pow(1 - t, 3);
+
+    const frame = (now) => {
+      const progress = Math.min((now - startTime) / duration, 1);
+      const current = target * easeOutCubic(progress);
+
+      if (decimals > 0) {
+        el.textContent = `${current.toFixed(decimals)}${suffix}`;
+      } else {
+        el.textContent = `${Math.round(current)}${suffix}`;
+      }
+
+      if (progress < 1) {
+        requestAnimationFrame(frame);
+      } else {
+        el.textContent = decimals > 0
+          ? `${target.toFixed(decimals)}${suffix}`
+          : `${Math.round(target)}${suffix}`;
+      }
+    };
+
+    requestAnimationFrame(frame);
+  };
+
+  if ('IntersectionObserver' in window) {
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) {
+          animateMetric(entry.target);
+          observer.unobserve(entry.target);
+        }
+      });
+    }, { threshold: .55 });
+
+    metrics.forEach((metric) => observer.observe(metric));
+  } else {
+    metrics.forEach(animateMetric);
+  }
+}
+
+
+function setupPageVisibilityPerformance() {
+  const update = () => {
+    document.documentElement.classList.toggle('page-paused', document.hidden);
+  };
+
+  document.addEventListener('visibilitychange', update, { passive: true });
+  update();
+}
+
+
+function setupPerformanceVisibility() {
+  const targets = [
+    document.getElementById('home'),
+    document.getElementById('stack'),
+    document.getElementById('extracurriculars')
+  ].filter(Boolean);
+
+  if (!targets.length) return;
+
+  if (!('IntersectionObserver' in window)) {
+    targets.forEach((el) => el.classList.add('perf-visible'));
+    return;
+  }
+
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach((entry) => {
+      entry.target.classList.toggle(
+        'perf-visible',
+        entry.isIntersecting
+      );
+    });
+  }, {
+    rootMargin: '180px 0px 180px 0px',
+    threshold: 0
+  });
+
+  targets.forEach((el) => observer.observe(el));
+}
