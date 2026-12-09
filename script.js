@@ -3,18 +3,25 @@ window.addEventListener('DOMContentLoaded', () => {
   requestAnimationFrame(() => document.body.classList.add('loaded'));
 });
 
+const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const finePointer = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+
 // Footer year
 const year = document.getElementById('current-year');
 if (year) year.textContent = new Date().getFullYear();
 
+// Smooth, inertial scrolling (Lenis). Skipped for reduced motion; touch keeps native scrolling.
+let lenis = null;
+if (!reduceMotion && window.Lenis) {
+  lenis = new Lenis({ lerp: 0.085, wheelMultiplier: 1, smoothWheel: true, anchors: { offset: -20 }, autoRaf: true });
+}
+
 // Scroll reveal
 const revealElements = document.querySelectorAll('.reveal');
-
-// Small stagger by section position keeps scrolling smooth instead of everything appearing at once
 revealElements.forEach((el, index) => {
   el.style.setProperty('--reveal-delay', `${Math.min((index % 4) * 55, 165)}ms`);
 });
-if ('IntersectionObserver' in window) {
+if ('IntersectionObserver' in window && !reduceMotion) {
   const revealObserver = new IntersectionObserver((entries) => {
     entries.forEach((entry) => {
       if (entry.isIntersecting) {
@@ -22,87 +29,69 @@ if ('IntersectionObserver' in window) {
         revealObserver.unobserve(entry.target);
       }
     });
-  }, { threshold: 0.12, rootMargin: '0px 0px -40px 0px' });
-
+  }, { threshold: 0.08, rootMargin: '0px 0px -8% 0px' });
   revealElements.forEach((el) => revealObserver.observe(el));
 } else {
   revealElements.forEach((el) => el.classList.add('active'));
 }
 
-// Cursor light — immediate GPU tracking with no positional lag
+// Cursor light: eases toward the pointer every frame, only on mouse/trackpad
 const cursorGlow = document.querySelector('.cursor-glow');
-const rootStyle = document.documentElement.style;
+if (cursorGlow && finePointer && !reduceMotion) {
+  let targetX = window.innerWidth * 0.5, targetY = window.innerHeight * 0.35;
+  let x = targetX, y = targetY, running = false;
 
-let latestPointerX = window.innerWidth * 0.5;
-let latestPointerY = window.innerHeight * 0.35;
-let cursorFramePending = false;
-
-function renderPointer() {
-  cursorFramePending = false;
-
-  if (cursorGlow) {
-    cursorGlow.style.transform =
-      `translate3d(${latestPointerX}px, ${latestPointerY}px, 0) translate(-50%, -50%)`;
-  }
-
-  const normalizedX = (latestPointerX / window.innerWidth - 0.5) * 42;
-  const normalizedY = (latestPointerY / window.innerHeight - 0.5) * 32;
-
-  rootStyle.setProperty('--motion-x', `${normalizedX.toFixed(2)}px`);
-  rootStyle.setProperty('--motion-y', `${normalizedY.toFixed(2)}px`);
+  const step = () => {
+    x += (targetX - x) * 0.16;
+    y += (targetY - y) * 0.16;
+    cursorGlow.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) translate(-50%, -50%)`;
+    if (Math.abs(targetX - x) > 0.3 || Math.abs(targetY - y) > 0.3) requestAnimationFrame(step);
+    else running = false;
+  };
+  document.addEventListener('pointermove', (e) => {
+    targetX = e.clientX; targetY = e.clientY;
+    if (!running) { running = true; requestAnimationFrame(step); }
+  }, { passive: true });
+  document.addEventListener('mouseleave', () => { cursorGlow.style.opacity = '0'; });
+  document.addEventListener('mouseenter', () => { cursorGlow.style.opacity = '1'; });
+  step();
+} else if (cursorGlow) {
+  cursorGlow.style.display = 'none';
 }
 
-document.addEventListener('pointermove', (e) => {
-  latestPointerX = e.clientX;
-  latestPointerY = e.clientY;
-
-  if (!cursorFramePending) {
-    cursorFramePending = true;
-    requestAnimationFrame(renderPointer);
-  }
-}, { passive: true });
-
-renderPointer();
-
-if (cursorGlow) {
-  document.addEventListener('mouseleave', () => {
-    cursorGlow.style.opacity = '0';
-  });
-
-  document.addEventListener('mouseenter', () => {
-    cursorGlow.style.opacity = '1';
-  });
-}
-
-// Navbar + progress + active links
+// Scroll progress: one rAF per frame, transform only
 const navbar = document.querySelector('.navbar');
 const progress = document.querySelector('.scroll-progress span');
-const navAnchors = document.querySelectorAll('.nav-links a');
-const sectionIds = ['about', 'skills', 'experience', 'projects', 'contact'];
+let maxScroll = 1, scrollTicking = false;
+const measure = () => { maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight); };
+measure();
+window.addEventListener('resize', measure, { passive: true });
+window.addEventListener('load', measure);
 
-function onScroll() {
+function paintScroll() {
+  scrollTicking = false;
   const y = window.scrollY;
-  rootStyle.setProperty('--scroll-shift', `${Math.min(y, 1600)}px`);
+  if (progress) progress.style.transform = `scaleX(${Math.min(1, y / maxScroll).toFixed(4)})`;
   if (navbar) navbar.classList.toggle('scrolled', y > 18);
-
-  if (progress) {
-    const doc = document.documentElement;
-    const max = doc.scrollHeight - doc.clientHeight;
-    progress.style.width = `${max > 0 ? (y / max) * 100 : 0}%`;
-  }
-
-  let current = '';
-  sectionIds.forEach((id) => {
-    const section = document.getElementById(id);
-    if (section && y >= section.offsetTop - 220) current = `#${id}`;
-  });
-
-  navAnchors.forEach((a) => {
-    a.classList.toggle('active-link', a.getAttribute('href') === current);
-  });
 }
-window.addEventListener('scroll', onScroll, { passive: true });
-onScroll();
+window.addEventListener('scroll', () => {
+  if (!scrollTicking) { scrollTicking = true; requestAnimationFrame(paintScroll); }
+}, { passive: true });
+paintScroll();
+
+// Active nav link, without measuring sections on every scroll
+const navAnchors = document.querySelectorAll('.nav-links a[href^="#"]');
+const sectionIds = ['about', 'skills', 'experience', 'projects', 'contact'];
+if ('IntersectionObserver' in window && navAnchors.length) {
+  const navObserver = new IntersectionObserver((entries) => {
+    entries.forEach((entry) => {
+      if (!entry.isIntersecting) return;
+      const current = `#${entry.target.id}`;
+      navAnchors.forEach((a) => a.classList.toggle('active-link', a.getAttribute('href') === current));
+    });
+  }, { rootMargin: '-35% 0px -60% 0px' });
+  sectionIds.forEach((sid) => { const el = document.getElementById(sid); if (el) navObserver.observe(el); });
+}
 
 // Typing animation
 const typedRole = document.getElementById('typed-role');
@@ -165,17 +154,20 @@ if ('IntersectionObserver' in window && statCards.length) {
   statCards.forEach((card) => statObserver.observe(card));
 }
 
-// Subtle magnetic buttons
-const magneticButtons = document.querySelectorAll('.magnetic');
-magneticButtons.forEach((button) => {
-  button.addEventListener('mousemove', (e) => {
-    const rect = button.getBoundingClientRect();
-    const x = e.clientX - rect.left - rect.width / 2;
-    const y = e.clientY - rect.top - rect.height / 2;
-    button.style.transform = `translate3d(${x * 0.055}px, ${y * 0.075}px, 0)`;
+// Subtle magnetic buttons (rect measured once per hover, not on every move)
+if (finePointer && !reduceMotion) {
+  document.querySelectorAll('.magnetic').forEach((button) => {
+    let rect = null;
+    button.addEventListener('mouseenter', () => { rect = button.getBoundingClientRect(); });
+    button.addEventListener('mousemove', (e) => {
+      if (!rect) rect = button.getBoundingClientRect();
+      const x = e.clientX - rect.left - rect.width / 2;
+      const y = e.clientY - rect.top - rect.height / 2;
+      button.style.transform = `translate3d(${(x * 0.08).toFixed(1)}px, ${(y * 0.12).toFixed(1)}px, 0)`;
+    });
+    button.addEventListener('mouseleave', () => { rect = null; button.style.transform = ''; });
   });
-  button.addEventListener('mouseleave', () => { button.style.transform = ''; });
-});
+}
 
 // Project rows use a clean editorial hover rather than 3D tilt.
 
