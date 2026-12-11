@@ -15,7 +15,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=java-backend-v12" />
+  <link rel="stylesheet" href="style.css?v=java-backend-v13" />
   <script src="https://unpkg.com/lucide@latest"></script>
 </head>
 
@@ -90,8 +90,8 @@
 
         <p class="hero-summary">
           Java Backend Developer with 3+ years on enterprise Java applications at Infosys and Hexaware.
-          I debug production Java services, REST APIs and SQL databases every day, and I build microservices
-          with Spring Boot, Spring Cloud, Kafka, PostgreSQL, Redis and Docker.
+          I fix defects in Java code, write SQL and debug REST APIs in production alongside development teams,
+          and I build microservices with Spring Boot, Spring Cloud, Kafka, PostgreSQL, Redis and Docker.
         </p>
 
         <div class="typing-row">
@@ -199,9 +199,9 @@
 
       <div class="about-layout">
         <p class="about-lead">
-          Working on production Java systems at Infosys, I've learned how backend services fail and how to trace
-          each failure to its root cause. I bring that perspective to everything I build: clear error handling,
-          reliable messaging, efficient queries and well-tested code.
+          Three years of supporting production Java systems have shown me how backend services fail and how to
+          trace each failure to its root cause. I apply that experience to everything I build, focusing on robust
+          error handling, reliable messaging, efficient data access and thoroughly tested code.
         </p>
 
         <div class="about-list">
@@ -329,20 +329,20 @@
             </div>
 
             <p>
-              Support 10+ Java/Spring backend services and REST APIs in production on Linux, resolving L2 incidents within SLA.
-              I debug failures from Java stack traces, Splunk and Kibana logs, Postman reproductions and SQL on Oracle and
-              PostgreSQL, run root-cause analysis on recurring incidents, and validate releases and data migrations with
-              pre- and post-deployment smoke tests.
+              Work with the development team on enterprise Java/Spring Boot services and REST APIs: reproduce defects,
+              trace them to root cause in the code, and implement and test fixes that are code-reviewed before release.
+              I write and optimise SQL on Oracle and PostgreSQL for data fixes and reporting, lead root-cause analysis on
+              recurring incidents, and validate releases and data migrations within an Agile delivery cycle.
             </p>
 
             <div class="experience-tags">
               <span>Java</span>
-              <span>Spring</span>
+              <span>Spring Boot</span>
+              <span>Bug Fixing</span>
               <span>REST APIs</span>
               <span>SQL</span>
-              <span>Linux</span>
-              <span>Splunk</span>
-              <span>Kibana</span>
+              <span>Code Reviews</span>
+              <span>Agile</span>
               <span>RCA</span>
             </div>
           </div>
@@ -365,13 +365,13 @@
             </div>
 
             <p>
-              Supported customer-facing Java web applications at L1: reproduced reported defects, checked REST API requests
-              and responses in Postman and the database records behind them in SQL, escalated with clear evidence, and
-              retested fixes end to end before closing tickets.
+              Supported customer-facing Java web applications: reproduced defects and gave developers precise reproduction
+              steps, logs and test evidence, validated REST APIs in Postman against the database records behind them, analysed
+              Java exceptions to isolate code, data or configuration failures, and retested fixes end to end.
             </p>
 
             <div class="experience-tags">
-              <span>Java Applications</span><span>Postman</span><span>SQL</span><span>Incident Triage</span><span>Communication</span>
+              <span>Java Applications</span><span>REST APIs</span><span>Postman</span><span>SQL</span><span>Defect Analysis</span>
             </div>
           </div>
         </article>
@@ -408,7 +408,7 @@
 
       <div class="projects-layout">
         <a class="project project-featured" href="project.html?id=orders">
-          <div class="project-index">01 / FEATURED · IN PROGRESS</div>
+          <div class="project-index">01 / FEATURED</div>
           <div class="project-icon"><i data-lucide="network"></i></div>
           <h3>Order Management Microservices Platform</h3>
           <p>Four Spring Boot services behind an API gateway, with an event-driven order flow on Kafka, JWT security, Resilience4j circuit breakers, Redis caching and CI running JUnit, Mockito and Testcontainers.</p>
@@ -416,8 +416,17 @@
           <span class="project-open">View case study <i data-lucide="arrow-up-right"></i></span>
         </a>
 
+        <a class="project" href="project.html?id=wallet">
+          <div class="project-index">02 / FINTECH API</div>
+          <div class="project-icon"><i data-lucide="wallet"></i></div>
+          <h3>Digital Wallet &amp; Payments API</h3>
+          <p>Wallets and peer-to-peer transfers with JWT security, optimistic locking, a double-entry ledger and Redis idempotency keys.</p>
+          <div class="badges"><span>Spring Boot</span><span>Security</span><span>Redis</span></div>
+          <span class="project-open">View case study <i data-lucide="arrow-up-right"></i></span>
+        </a>
+
         <a class="project" href="project.html?id=incident">
-          <div class="project-index">02 / REST API · IN PROGRESS</div>
+          <div class="project-index">03 / REST API</div>
           <div class="project-icon"><i data-lucide="shield-alert"></i></div>
           <h3>Incident Management REST API</h3>
           <p>Spring Boot API with pagination, validation, global error handling, Flyway migrations and OpenAPI docs.</p>
@@ -426,20 +435,11 @@
         </a>
 
         <a class="project" href="project.html?id=bot">
-          <div class="project-index">03 / INTEGRATION</div>
+          <div class="project-index">04 / INTEGRATION</div>
           <div class="project-icon"><i data-lucide="bot"></i></div>
           <h3>Crypto Price Alert Bot</h3>
           <p>Telegram bot that polls the CoinGecko REST API and alerts users when Bitcoin crosses their target price.</p>
           <div class="badges"><span>Java 21</span><span>REST APIs</span><span>Maven</span></div>
-          <span class="project-open">View case study <i data-lucide="arrow-up-right"></i></span>
-        </a>
-
-        <a class="project" href="project.html?id=stock">
-          <div class="project-index">04 / JAVA OOP</div>
-          <div class="project-icon"><i data-lucide="trending-up"></i></div>
-          <h3>Real-Time Stock Trading Simulator</h3>
-          <p>Java trading engine with order execution, portfolio tracking and profit/loss reporting.</p>
-          <div class="badges"><span>Java</span><span>OOP</span><span>Collections</span></div>
           <span class="project-open">View case study <i data-lucide="arrow-up-right"></i></span>
         </a>
 
@@ -598,6 +598,6 @@
     <p>Java • Spring Boot • Microservices • Kafka • PostgreSQL</p>
   </footer>
 
-  <script src="script.js?v=java-backend-v12"></script>
+  <script src="script.js?v=java-backend-v13"></script>
 </body>
 </html>
