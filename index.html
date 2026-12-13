@@ -17,6 +17,17 @@
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="style.css?v=java-backend-v13" />
   <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+    /* Typing animation under name */
+    .brand-typing { display: inline-flex; align-items: center; min-height: 1.2em; color: var(--emerald) !important; }
+    .brand-typing::after {
+      content: ""; width: 2px; height: 1.15em; margin-left: 3px;
+      background: var(--emerald); border-radius: 2px;
+      animation: brandCaret 0.9s steps(1) infinite;
+    }
+    @keyframes brandCaret { 50% { opacity: 0; } }
+    @media (prefers-reduced-motion: reduce) { .brand-typing::after { animation: none; } }
+  </style>
 </head>
 
 <body>
@@ -55,7 +66,7 @@
       <span class="brand-badge">AK</span>
       <span class="brand-copy">
         <strong>Atharva Kedar</strong>
-        <small>Java Backend Developer</small>
+        <small class="brand-typing"><span id="brand-typing">Backend Engineering</span></small>
       </span>
     </a>
 
@@ -599,5 +610,24 @@
   </footer>
 
   <script src="script.js?v=java-backend-v13"></script>
+    <script>
+    /* Typing animation under name */
+    (function () {
+      var el = document.getElementById('brand-typing');
+      if (!el) return;
+      var lines = ['Backend Engineering', 'Java Backend Developer', 'Software Engineer', 'Data Analytics'];
+      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) { el.textContent = lines[0]; return; }
+      var i = 0, j = lines[0].length, deleting = true;
+      function tick() {
+        var word = lines[i], delay = deleting ? 35 : 80;
+        j += deleting ? -1 : 1;
+        el.textContent = word.slice(0, j);
+        if (!deleting && j === word.length) { deleting = true; delay = 1800; }
+        else if (deleting && j === 0) { deleting = false; i = (i + 1) % lines.length; delay = 350; }
+        setTimeout(tick, delay);
+      }
+      setTimeout(tick, 1800);
+    })();
+  </script>
 </body>
 </html>
